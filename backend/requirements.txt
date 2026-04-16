@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2
+pytesseract
+pdf2image
+beautifulsoup4
+requests
+pydantic
+pydantic-settings
+python-multipart
+python-dotenv
