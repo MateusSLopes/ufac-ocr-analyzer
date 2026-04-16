@@ -1,62 +1,74 @@
 # Analisador Inteligente de Histórico Escolar (UFAC)
 
-Este projeto é uma API em Python/FastAPI construída para automatizar a leitura, extração e análise de históricos escolares em formato PDF. Este repositório foca em resolver a fricção no processo acadêmico cruzando as informações extraídas via OCR com a grade curricular base para diagnosticar pendências.
+Este projeto é uma aplicação *Full-Stack* (React + FastAPI) construída para automatizar a leitura, extração e análise de históricos escolares em formato PDF. Este repositório foca agilizar o processo acadêmico cruzando as informações extraídas via OCR com a grade curricular base para diagnosticar pendências, horas e créditos exigidos.
 
 ## Funcionalidades
 
+* **Interface Amigável:** Frontend em React (Vite) para submissão fácil de arquivos PDF.
 * **OCR Inteligente e Tolerante a Falhas:** Extração dos dados do PDF mapeando e normalizando falhas comuns de leitura do Tesseract (ex: trocar 0 por letras).
 * **Parser de Histórico:** Reconhece Nome, Matrícula, Curso Atual e lista de disciplinas Aprovadas com cruzamento via código UFAC.
-* **Banco de Dados:** Persistência no PostgreSQL para acesso rápido às disciplinas dos Cursos.
-* **Sistema de Dependências:** Avalia os créditos feitos, disciplinas trancadas ou não cursadas, e retorna de forma transparente o que falta cursar.
-* **Background Tasks:** O OCR é disparado assincronamente assim que o documento é submetido, sem prender a thread da API principal.
+* **Sistema de Dependências:** Avalia os créditos vencidos, horas cumpridas e disciplinas trancadas ou não cursadas, e retorna de forma visual o que falta cursar.
+* **Background Tasks:** O OCR é disparado assincronamente assim que o documento é submetido, sem prender a thread da API principal (o cliente verifica via Polling).
+* **Banco de Dados Local:** Persistência no PostgreSQL das análises e disciplinas da Grade Oficial.
 
 ## Tecnologias e Stack
 
+* **Frontend:** React, Vite, CSS
 * **Backend:** Python 3, FastAPI, Uvicorn (ASGI)
 * **Banco de Dados:** PostgreSQL e SQLAlchemy (ORM)
 * **Extração PDF/OCR:** PyTesseract e pdf2image
 
+---
+
 ## Como Rodar o Projeto
 
 ### Pré-requisitos
-* Python 3.9+ e Pip instalados.
-* Servidor PostgreSQL local rodando (`ufac_ocr`).
-* **Tesseract OCR**.
-* Bibliotecas de suporte visual para PDF (ex: `poppler-utils`).
+* **Node.js** (v18+) e NPM.
+* **Python 3.9+** e Pip instalados.
+* Servidor **PostgreSQL** local rodando (`ufac_ocr`).
+* **Tesseract OCR** e bibliotecas de suporte visual para PDF (ex: `poppler-utils`).
 
-### 1. Configurando o Ambiente
-Primeiro, isole o projeto gerando seu ambiente virtual e instalando os requisitos do backend:
+### 1. Configurando o Backend e Banco de Dados
+Na pasta `/backend`, crie um arquivo `.env` para apontar corretamente para os dados do seu Postgres.
+
+Isole o ambiente virtual e instale as dependências:
 ```bash
+# Se o .venv estiver na raiz do projeto:
+.\.venv\Scripts\activate  # No Windows
 cd backend
-python -m venv venv
-.\venv\Scripts\activate  # No Windows (use source venv/bin/activate no Mac/Linux)
+
+# Instale as dependências
 pip install -r requirements.txt
 ```
 
-### 2. Banco de Dados e Variáveis de Ambiente
-Na raiz da pasta `/backend`, modifique o arquivo `.env` para apontar corretamente para os dados e porta do seu Postgres (o padrão do pgAdmin funciona perfeitamente).
-
-Em seguida, popule o banco de dados inicial rodando o script:
+Em seguida, popule o banco de dados inicial (isso criará as tabelas e adicionará a Grade Oficial de Sistemas de Informação):
 ```bash
 python populate_db.py
 ```
-Esse comando irá forçar a criação das tabelas via SQLAlchemy e alimentar as centenas de disciplinas da Grade Oficial.
 
-### 3. Rodando o Servidor
-Inicie a API via Uvicorn na porta padrão 8000:
+Por fim, inicie a API do backend:
 ```bash
 uvicorn app.main:app --reload
 ```
+A API rodará em `http://localhost:8000`.
 
-## Testando a Rota Principal (Upload de PDF)
-Com a API de pé, a forma mais rápida de processar um documento é acessar o Swagger local no navegador:
-🔗 [http://localhost:8000/docs](http://localhost:8000/docs)
+### 2. Configurando o Frontend
+Agora, abra um *segundo terminal* na pasta raiz, navegue para o frontend, baixe os pacotes Node e execute a interface:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+O Vite iniciará o frontend na porta padrão. Ao abrir a URL indicada no terminal (ex: `http://localhost:5173`), você verá a interface do Analisador pronta para uso. Basta fazer o upload do PDF e aguardar o processamento!
 
-Ou via terminal (cURL):
+---
+
+## Testando via Terminal (Opcional)
+Se preferir não usar o frontend, pode subir o PDF via cURL:
 ```bash
 curl -X POST "http://localhost:8000/api/v1/documents/upload" \
   -H "accept: application/json" \
   -H "Content-Type: multipart/form-data" \
   -F "file=@C:\caminho\para\seu\historico_escolar.pdf"
 ```
-A API devolverá o status do Processamento e criará o espelho no banco das matérias faltantes.
+A API vai rodar o OCR em Background. Você pode checar o status e o resultado com um GET nas rotas estipuladas no Swagger: [http://localhost:8000/docs](http://localhost:8000/docs).
