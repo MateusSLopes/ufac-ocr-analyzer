@@ -10,14 +10,15 @@ def process_document_ocr(db: Session, document_id: int, file_path: str):
         return
         
     try:
-        # Atualiza status para indicativo na API
         doc.status = "PROCESSANDO"
         db.commit()
 
-        # O path do poppler talvez precise ser passado em kwargs dependendo da maquina:
-        # imagens = convert_from_path(file_path, poppler_path=r'C:\Program Files\poppler-...\bin')
-        # Aqui deixamos default, pois se estiver no PATH do Windows, funciona.
         images = convert_from_path(file_path)
+
+        # Aponta para o nosso tessdata local (onde baixaremos a base do Português)
+        tessdata_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'tessdata')
+        if os.path.exists(tessdata_dir):
+            os.environ['TESSDATA_PREFIX'] = tessdata_dir
 
         extracted_text = ""
         for i, image in enumerate(images):
@@ -26,6 +27,11 @@ def process_document_ocr(db: Session, document_id: int, file_path: str):
             
         doc.extracted_text = extracted_text.strip()
         doc.status = "CONCLUIDO"
+        db.commit() # Commit inicial das flags do documento
+        
+        # Chama o analisador para varrer o texto extraído, criar a Analysis e calcular as disciplinas pendentes
+        from app.services.transcript_parser import parse_and_analyze_transcript
+        parse_and_analyze_transcript(db, doc.id, doc.extracted_text)
         
     except Exception as e:
         doc.status = "ERRO"
@@ -34,7 +40,6 @@ def process_document_ocr(db: Session, document_id: int, file_path: str):
     finally:
         db.commit()
         
-        # Limpar arquivo temporario
         if os.path.exists(file_path):
             try:
                 os.remove(file_path)
